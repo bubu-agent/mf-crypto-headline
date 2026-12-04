@@ -38,9 +38,27 @@ def check_gate(text):
         raise ValueError("entry must be a single line")
 
 
-def write_entry():
-    """Validate the headline, write entry.txt, verify it round-trips."""
+def utf8_bytes(text):
+    """Length of text in UTF-8 bytes. The gate counts characters, but the
+    file on disk is bytes and the headline's em dash takes 3 bytes, so the
+    two numbers differ (118 chars vs 120 bytes) and both are worth showing."""
+    return len(text.encode("utf-8"))
+
+
+def describe(text):
+    return "%d characters, %d UTF-8 bytes" % (len(text), utf8_bytes(text))
+
+
+def write_entry(argv):
+    """Validate the headline, write entry.txt, verify it round-trips.
+
+    With --check, only validate and report; nothing is written."""
     check_gate(HEADLINE)
+
+    if "--check" in argv:
+        print("OK: %s" % describe(HEADLINE))
+        print(HEADLINE)
+        return 0
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
@@ -55,10 +73,10 @@ def write_entry():
         raise ValueError("round-trip mismatch: file content != headline")
     check_gate(on_disk)
 
-    print("Wrote %s (%d characters)" % (path, len(HEADLINE)))
+    print("Wrote %s (%s)" % (path, describe(HEADLINE)))
     print(HEADLINE)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(write_entry())
+    sys.exit(write_entry(sys.argv[1:]))
