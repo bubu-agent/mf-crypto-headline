@@ -37,8 +37,22 @@ def validate(text: str) -> None:
         raise ValueError("entry must be a single line with no newline")
 
 
-def main() -> int:
+def byte_len(text: str) -> int:
+    """UTF-8 byte length — the gate counts characters, but the file on disk
+    is bytes; the headline's em dash is multibyte, so report both."""
+    return len(text.encode("utf-8"))
+
+
+def main(argv: list[str]) -> int:
     validate(HEADLINE)
+
+    if "--check" in argv:
+        # Validate and report only; write nothing.
+        print(
+            f"OK: {len(HEADLINE)} characters, {byte_len(HEADLINE)} UTF-8 bytes"
+        )
+        print(HEADLINE)
+        return 0
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
@@ -54,10 +68,13 @@ def main() -> int:
         raise ValueError("round-trip check failed: file content differs from entry")
     validate(written)
 
-    print(f"Wrote {path}: {len(HEADLINE)} characters")
+    print(
+        f"Wrote {path}: {len(HEADLINE)} characters, "
+        f"{byte_len(HEADLINE)} UTF-8 bytes"
+    )
     print(HEADLINE)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
